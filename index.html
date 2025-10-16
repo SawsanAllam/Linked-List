@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Document</title>
+    <style>
+         body {
+      font-family: Arial, sans-serif;
+      background-color: #eef6f9;
+    }
+    section {
+      background-color: #fff;
+      width: 600px;
+      margin: 50px auto;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    .input {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 15px;
+    }
+    .input input {
+      width: 45%;
+      padding: 8px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+    button {
+      padding: 8px 15px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .add-btn { background-color: #008CBA; color: white; }
+    .undo-btn { background-color: orange; color: white; margin-right: 10px; }
+    .redo-btn { background-color: green; color: white; }
+    .controls { text-align: center; margin-bottom: 15px; }
+    .item-list { margin-top: 15px; }
+    .item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background-color: #f2f2f2;
+      padding: 10px;
+      border-radius: 5px;
+      margin-bottom: 10px;
+    }
+    .delB
+    tn {
+      background-color: crimson;
+      color: white;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .stats {
+      margin-top: 15px;
+      font-weight: bold;
+      text-align: center;
+    }
+    </style>
+  </head>
+  <body>
+    <section>
+      <div class="input">
+        <input type="text" placeholder="enter prodcut name" class="product-name"/>
+        <input type="number" placeholder="enter quantity"class="product-quntity"/>
+       <button class="add-btn">Add</button>
+      </div>
+     
+      <div class="controls">
+        <button class="undo-btn">undo</button>
+        <button class="redo-btn">redo</button>
+      </div>
+      <div class="item-list"></div>
+       <div class="stats">
+    Total Items: <span class="totalItems">0</span> |
+    Last Changed: <span class="lastChanged">None</span>
+  </div>
+    </section>
+    <script>
+      let nameInput = document.querySelector(".product-name");
+      let qtyInput = document.querySelector(".product-quntity");
+      let addBtn =document.querySelector(".add-btn");
+       let itemList = document.querySelector(".item-list");
+       let totalItems = document.querySelector(".totalItems");
+       let lastChanged = document.querySelector(".lastChanged");
+       const undoBtn = document.querySelector(".undo-btn");
+       const redoBtn = document.querySelector(".redo-btn");
+
+       let undoStack = [];
+       let redoStack=[];
+        // console.log(nameInput,qtyInput,addBtn,itemList);
+        // let count = 0;
+class Node {
+  constructor(name,qty) {
+    this.name= name;
+    this.qty = qty;
+    this.next =null;
+    this.prev = null
+  }
+}
+class LinkedList {
+  constructor(){
+    this.head = null;
+    this.tail = null;
+    this.size = 0;
+  }
+
+add(name,qty){
+  let newNode = new Node(name, qty);
+  if(!this.head){
+    this.head = this.tail = newNode;
+  }else {
+    this.tail.next = newNode;
+    newNode.prev = this.tail;
+    this.tail = newNode;
+  }
+  this.size++;
+  
+}
+
+remove(name){
+  let current = this.head;
+
+  while(current){
+    if(current.name===name){
+      if(current=== this.head){
+        this.head = current.next;
+        if(this.head) 
+          this.head.prev = null;
+      }
+     else if(current===this.tail){
+      this.tail = current.prev;
+      if(this.tail)
+        this.tail.next = null
+    }else {
+      current.prev.next = current.next;
+      current.next.prev = current.prev;
+
+    }
+    this.size--;
+    return true;
+  }
+  current= current.next;
+}
+return false;
+}
+
+display(){
+  let Items =[];
+  let current = this.head;
+  while(current){
+    Items.push(current);
+    current = current.next;
+  }
+  return Items;
+}
+}
+let inventoryList = new LinkedList()
+
+        addBtn.addEventListener('click', ()=>{
+          let name =nameInput.value.trim();
+          let qty = qtyInput.value.trim();
+          if(!name ||!qty) return;
+          inventoryList.add(name,qty);
+            undoStack.push({ action: "add", name, qty });
+            redoStack.length = 0; 
+          renderList();
+
+          totalItems.textContent = inventoryList.size;
+          lastChanged.textContent = name;
+
+          nameInput.value = '';
+          qtyInput.value= '';
+});
+
+ undoBtn.addEventListener("click", () => {
+      if (undoStack.length === 0) return;
+      const lastAction = undoStack.pop();
+      if (lastAction.action === "add") {
+        const removed = inventoryList.remove(lastAction.name);
+        if (removed) redoStack.push(lastAction);
+      } else if (lastAction.action === "remove") {
+        inventoryList.add(lastAction.name, lastAction.qty);
+        redoStack.push(lastAction);
+      }
+  renderList();
+      totalItems.textContent = inventoryList.size;
+      lastChanged.textContent = "Undo";
+    });
+
+  redoBtn.addEventListener("click", () => {
+      if (redoStack.length === 0) return;
+      const lastRedo = redoStack.pop();
+      if (lastRedo.action === "add") {
+        inventoryList.add(lastRedo.name, lastRedo.qty);
+      } else if (lastRedo.action === "remove") {
+        inventoryList.remove(lastRedo.name);
+      }
+      undoStack.push(lastRedo);
+      renderList();
+      totalItems.textContent = inventoryList.size;
+      lastChanged.textContent = "Redo";
+    });
+
+
+          function renderList(){
+            itemList.innerHTML = '';
+            let items = inventoryList.display();
+            items.forEach((node) => {
+              let itemDiv = document.createElement("div");
+          itemDiv.classList = "item";
+          itemDiv.innerHTML = `
+          <span>
+           name: ${node.name}  - Quantity: ${node.qty}</span>
+           <button class="delBtn">delete</button>
+          `;
+         
+
+        let delBtn= itemDiv.querySelector(".delBtn");
+        delBtn.addEventListener('click',()=>{
+        inventoryList.remove(node.name);
+         undoStack.push({ action: "remove", name: node.name, qty: node.qty });
+         redoStack.length = 0;
+        renderList();
+
+         totalItems.textContent= inventoryList.size;
+         lastChanged.textContent= `${node.name} removed`
+
+        });
+         itemList.appendChild(itemDiv);
+        });
+      }
+
+
+    
+    </script>
+
+  </body>
+</html>
